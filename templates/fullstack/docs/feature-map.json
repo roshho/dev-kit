@@ -1,0 +1,22 @@
+{
+  "name": "Service status",
+  "features": [
+    {
+      "name": "Live API health",
+      "steps": [
+        "Start the API and frontend with make dev.",
+        "Open http://127.0.0.1:5173/ and wait for the service status.",
+        "Choose Check again and inspect the browser network panel."
+      ],
+      "expected": "The page reports Starter API is healthy. Both requests to /api/health return HTTP 200 with the API service name."
+    },
+    {
+      "name": "Status feedback and recovery",
+      "steps": [
+        "Use make test-e2e to delay the health response, return HTTP 204, fail the next request, and retry with the running API.",
+        "Use the desktop and phone results to check the layout and retry control."
+      ],
+      "expected": "The browser shows loading, empty, failure, and healthy states in order, and the layout stays within each viewport."
+    }
+  ]
+}

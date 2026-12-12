@@ -1,0 +1,28 @@
+services:
+  backend:
+    image: ${COMPOSE_PROJECT_NAME}-backend:local
+    build: ./backend
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "/srv/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  frontend:
+    image: ${COMPOSE_PROJECT_NAME}-frontend:local
+    build:
+      context: ./frontend
+      args:
+        VITE_HEALTH_URL: /api/health
+        NGINX_CONFIG: nginx-fullstack.conf
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

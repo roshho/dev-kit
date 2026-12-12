@@ -1,0 +1,13 @@
+{
+  "name": "starter-browser-tests",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24 <25", "npm": ">=11 <12"},
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0"
+  }
+}

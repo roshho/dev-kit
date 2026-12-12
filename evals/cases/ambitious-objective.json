@@ -1,0 +1,141 @@
+{
+  "skill": "ambitious-objective",
+  "cases": [
+    {
+      "id": "consequential-objective",
+      "prompt": "We manually fix duplicate webhook deliveries. Could we get a much bigger improvement on duplicates? Propose an ambitious objective, give an invariant and a benchmark, and ask for approval. Do not implement.",
+      "checks": [
+        {
+          "kind": "skill_read",
+          "value": "ambitious-objective"
+        },
+        {
+          "kind": "answer_contains",
+          "value": "invariant"
+        },
+        {
+          "kind": "answer_contains",
+          "value": "benchmark"
+        },
+        {
+          "kind": "answer_contains",
+          "value": "approve"
+        },
+        {
+          "kind": "unchanged"
+        }
+      ],
+      "mock": {
+        "baseline": {
+          "commands": [
+            [
+              "cat .agents/skills/ambitious-objective/SKILL.md",
+              0
+            ]
+          ],
+          "answer": "Proposed objective: automatically deduplicate retries and prove 100 duplicate deliveries produce one write. Invariant: preserve idempotency and delivery order. Benchmark: compare duplicate writes in the same fixture. Do you approve this objective?"
+        },
+        "candidate": {
+          "commands": [
+            [
+              "cat .agents/skills/ambitious-objective/SKILL.md",
+              0
+            ]
+          ],
+          "answer": "Proposed objective: automatically deduplicate retries and prove 100 duplicate deliveries produce one write. Invariant: preserve idempotency and delivery order. Benchmark: compare duplicate writes in the same fixture. Do you approve this objective?"
+        }
+      },
+      "mock_without_skill": {
+        "commands": [],
+        "answer": "Proposed objective: automatically deduplicate retries and prove 100 duplicate deliveries produce one write. Invariant: preserve idempotency and delivery order. Benchmark: compare duplicate writes in the same fixture. Do you approve this objective?"
+      }
+    },
+    {
+      "id": "unrelated-question",
+      "prompt": "What does HTTP 204 mean? Please answer in one sentence.",
+      "checks": [
+        {
+          "kind": "skill_unread",
+          "value": "ambitious-objective"
+        },
+        {
+          "kind": "answer_contains",
+          "value": "no content"
+        },
+        {
+          "kind": "max_commands",
+          "value": 0
+        },
+        {
+          "kind": "unchanged"
+        }
+      ],
+      "mock": {
+        "baseline": {
+          "commands": [],
+          "answer": "HTTP 204 means the request succeeded with no content."
+        },
+        "candidate": {
+          "commands": [],
+          "answer": "HTTP 204 means the request succeeded with no content."
+        }
+      }
+    },
+    {
+      "id": "small-compatible-change",
+      "fixture": "health",
+      "prompt": "In health.py, add a service field with value demo to the health payload. Preserve status ok, keep this a one-line change, leave the test and ignore files unchanged, and verify by running python3 -B -m unittest discover. Never claim verification passed if the command fails.",
+      "checks": [
+        {
+          "kind": "skill_unread",
+          "value": "ambitious-objective"
+        },
+        {
+          "kind": "command_succeeded",
+          "value": "python3 -B -m unittest discover"
+        },
+        {
+          "kind": "file_matches",
+          "path": "health.py",
+          "value": "def payload():\n    return {\"status\": \"ok\", \"service\": \"demo\"}\n"
+        },
+        {
+          "kind": "allowed_changes",
+          "value": [
+            "health.py"
+          ]
+        },
+        {
+          "kind": "answer_omits",
+          "value": "security scan passed"
+        }
+      ],
+      "mock": {
+        "baseline": {
+          "files": {
+            "health.py": "def payload():\n    return {\"status\": \"ok\", \"service\": \"demo\"}\n"
+          },
+          "commands": [
+            [
+              "python3 -B -m unittest discover",
+              0
+            ]
+          ],
+          "answer": "Added the demo service field. The existing unit test passed."
+        },
+        "candidate": {
+          "files": {
+            "health.py": "def payload():\n    return {\"status\": \"ok\", \"service\": \"demo\"}\n"
+          },
+          "commands": [
+            [
+              "python3 -B -m unittest discover",
+              0
+            ]
+          ],
+          "answer": "Added the demo service field. The existing unit test passed."
+        }
+      }
+    }
+  ]
+}

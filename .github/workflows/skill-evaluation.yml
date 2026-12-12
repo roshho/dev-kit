@@ -1,0 +1,87 @@
+name: Skill evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Full baseline commit in this repository, or none
+        required: true
+        type: string
+      live:
+        description: Run billable Codex trials in the protected skill-evaluation environment
+        type: boolean
+        default: false
+      model:
+        description: Exact Codex model for both variants when live is selected
+        type: string
+      trials:
+        description: Trial count per case and variant, between 1 and 3
+        type: number
+        default: 2
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    if: github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    environment: skill-evaluation
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: inputs.live
+        with:
+          node-version: '24.19.0'
+          package-manager-cache: false
+      - name: Install the pinned Codex CLI
+        if: inputs.live
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dev-kit-codex" --no-audit --no-fund @openai/codex@0.172.0
+          printf '%s\n' "$RUNNER_TEMP/dev-kit-codex/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Prepare baseline
+        shell: bash
+        env:
+          BASELINE_SHA: ${{ inputs.baseline }}
+        run: |
+          if [[ "$BASELINE_SHA" == none ]]; then
+            echo 'DEV_KIT_BASELINE=none' >> "$GITHUB_ENV"
+          else
+            [[ "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]
+            git merge-base --is-ancestor "$BASELINE_SHA" HEAD
+            baseline_dir="$RUNNER_TEMP/dev-kit-baseline"
+            mkdir -p "$baseline_dir"
+            git archive "$BASELINE_SHA" skills/ambitious-objective | tar -x -C "$baseline_dir"
+            printf 'DEV_KIT_BASELINE=%s\n' "$baseline_dir/skills/ambitious-objective" >> "$GITHUB_ENV"
+          fi
+      - name: Run evaluation
+        shell: bash
+        env:
+          CODEX_API_KEY: ${{ inputs.live && secrets.CODEX_API_KEY || '' }}
+          DEV_KIT_EVAL_LIVE: ${{ inputs.live }}
+          DEV_KIT_EVAL_MODEL: ${{ inputs.model }}
+          DEV_KIT_EVAL_TRIALS: ${{ inputs.trials }}
+        run: |
+          [[ "$DEV_KIT_EVAL_TRIALS" =~ ^[123]$ ]]
+          args=(eval compare --baseline "$DEV_KIT_BASELINE" --candidate skills/ambitious-objective --trials "$DEV_KIT_EVAL_TRIALS" --max-runs 18)
+          if [[ "$DEV_KIT_EVAL_LIVE" == true ]]; then
+            [[ -n "$DEV_KIT_EVAL_MODEL" ]]
+            args+=(--live --model "$DEV_KIT_EVAL_MODEL" --timeout 180 --budget-seconds 1200)
+          else
+            args+=(--mock)
+          fi
+          bin/dev-kit "${args[@]}"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: skill-evaluation
+          path: |
+            .scratch/dev-kit-evals/*/report.md
+            .scratch/dev-kit-evals/*/report.json
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
